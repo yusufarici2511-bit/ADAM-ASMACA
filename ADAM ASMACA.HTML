@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gelişmiş Adam Asmaca</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(135deg, #c0f7ff, #e0d3ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .game-container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    h1 {
+      color: #6f42c1;
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+    }
+
+    #topic {
+      font-weight: bold;
+      color: #17a2b8;
+      margin-bottom: 15px;
+    }
+
+    #word-display {
+      font-size: 28px;
+      letter-spacing: 10px;
+      margin-bottom: 15px;
+    }
+
+    #guessed-letters {
+      font-size: 14px;
+      color: #888;
+    }
+
+    #status {
+      font-weight: bold;
+      margin-top: 15px;
+      color: darkred;
+    }
+
+    #keyboard {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    #keyboard button {
+      margin: 3px;
+      width: 35px;
+      height: 35px;
+      font-size: 16px;
+      background-color: #6610f2;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    #keyboard button:hover {
+      background-color: #4b0ec9;
+    }
+
+    #hangman {
+      margin: 10px auto;
+      background-color: #f1f1f1;
+      border: 1px solid #ccc;
+    }
+
+    #restart {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #20c997;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    #restart:hover {
+      background-color: #17a589;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>Adam Asmaca</h1>
+    <div id="topic">Konu: </div>
+    <canvas id="hangman" width="200" height="200"></canvas>
+    <p>Kelime: <span id="word-display"></span></p>
+    <p>Harfler: <span id="guessed-letters"></span></p>
+    <p id="status"></p>
+    <div id="keyboard"></div>
+    <button id="restart" onclick="restartGame()">Yeniden Başlat</button>
+  </div>
+
+  <script>
+    const kelimeHavuzu = [
+      { word: "mikroskobik", topic: "Bilim" },
+      { word: "programlama", topic: "Teknoloji" },
+      { word: "astronot", topic: "Uzay" },
+      { word: "kristal", topic: "Madde" },
+      { word: "matematik", topic: "Ders" },
+      { word: "arkeoloji", topic: "Bilim" },
+      { word: "dalgakıran", topic: "Denizcilik" },
+      { word: "bumerang", topic: "Eşya" },
+      { word: "karbonhidrat", topic: "Beslenme" },
+      { word: "oksijen", topic: "Kimya" }
+    ];
+
+    let kelimeListesi = [...kelimeHavuzu];
+    let secilenKelime = {};
+    let harfler = [];
+    let yanlisSayisi = 0;
+    const maxYanlis = 6;
+
+    const display = document.getElementById('word-display');
+    const guessed = document.getElementById('guessed-letters');
+    const status = document.getElementById('status');
+    const canvas = document.getElementById('hangman');
+    const ctx = canvas.getContext('2d');
+    const topic = document.getElementById('topic');
+
+    function kelimeSec() {
+      if (kelimeListesi.length === 0) {
+        status.textContent = "🎉 Tüm kelimeleri bildiniz!";
+        return;
+      }
+      const index = Math.floor(Math.random() * kelimeListesi.length);
+      secilenKelime = kelimeListesi.splice(index, 1)[0];
+      topic.textContent = "Konu: " + secilenKelime.topic;
+    }
+
+    function adamCiz() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      if (yanlisSayisi > 0) ctx.arc(100, 40, 20, 0, Math.PI * 2);
+      if (yanlisSayisi > 1) ctx.moveTo(100, 60), ctx.lineTo(100, 120);
+      if (yanlisSayisi > 2) ctx.moveTo(100, 80), ctx.lineTo(70, 100);
+      if (yanlisSayisi > 3) ctx.moveTo(100, 80), ctx.lineTo(130, 100);
+      if (yanlisSayisi > 4) ctx.moveTo(100, 120), ctx.lineTo(70, 150);
+      if (yanlisSayisi > 5) ctx.moveTo(100, 120), ctx.lineTo(130, 150);
+      ctx.stroke();
+    }
+
+    function kelimeGoster() {
+      let gorunum = '';
+      for (let i = 0; i < secilenKelime.word.length; i++) {
+        gorunum += harfler.includes(secilenKelime.word[i]) ? secilenKelime.word[i] + ' ' : '_ ';
+      }
+      display.textContent = gorunum.trim();
+    }
+
+    function harfGoster() {
+      guessed.textContent = harfler.join(', ');
+    }
+
+    function harfSec(harf) {
+      if (harfler.includes(harf)) {
+        status.textContent = "Bu harf zaten seçildi!";
+        return;
+      }
+      harfler.push(harf);
+      harfGoster();
+
+      if (secilenKelime.word.includes(harf)) {
+        kelimeGoster();
+        if (!display.textContent.includes('_')) {
+          status.textContent = "🎉 Tebrikler, kazandınız!";
+        }
+      } else {
+        yanlisSayisi++;
+        adamCiz();
+        if (yanlisSayisi >= maxYanlis) {
+          status.textContent = `😢 Kaybettiniz! Kelime: ${secilenKelime.word}`;
+        }
+      }
+    }
+
+    function klavyeOlustur() {
+      const div = document.getElementById('keyboard');
+      div.innerHTML = '';
+      const harfler = 'abcçdefgğhıijklmnoöprsştuüvyz';
+      harfler.split('').forEach(harf => {
+        const btn = document.createElement('button');
+        btn.textContent = harf.toUpperCase();
+        btn.onclick = () => harfSec(harf);
+        div.appendChild(btn);
+      });
+    }
+
+    function restartGame() {
+      harfler = [];
+      yanlisSayisi = 0;
+      status.textContent = '';
+      kelimeSec();
+      kelimeGoster();
+      harfGoster();
+      adamCiz();
+      klavyeOlustur();
+    }
+
+    restartGame();
+  </script>
+</body>
+</html>
